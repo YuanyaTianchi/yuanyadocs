@@ -1,0 +1,28 @@
+[book]
+authors = ["YuanyaTianchi"]
+# 1. 删除了引起报错的 multilingual = false
+# 2. 将 language 改为 "zh"，这会让生成的 HTML 声明为中文（对浏览器翻译提示和搜索都有好处）
+language = "zh"
+src = "src"
+title = "YuanyaDocs"
+
+# ==========================================
+# 以下为常用的扩展配置（可选，按需开启）
+# ==========================================
+
+[output.html]
+# 开启本地搜索功能（强烈建议开启）
+search.enable = true
+
+# 如果你之前配置了 mdbook-langtabs 插件，可以在这里补充 CSS 和 JS 的引用
+# additional-css = ["langtabs.css"]
+# additional-js = ["langtabs.js"]
+
+# 如果想让页面更美观，可以开启默认的主题和字体
+# default-theme = "light"
+# preferred-dark-theme = "navy"
+
+[output.html.fold]
+# 侧边栏目录折叠功能，如果你的目录很长，开启这个会很好用
+enable = true
+level = 1

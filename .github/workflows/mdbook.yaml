@@ -1,0 +1,91 @@
+# 工作流名称：将 mdBook 站点构建并部署到 GitHub Pages
+name: Deploy mdBook site to Pages
+
+# 触发条件
+on:
+  # 当有代码 push 到 main 分支时触发
+  push:
+    branches: ["main"]
+  # 允许你在 GitHub 的 Actions 页面手动点击按钮触发运行
+  workflow_dispatch:
+
+# 设置 GITHUB_TOKEN 的权限，允许其部署到 GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 并发控制：同一时间只允许一个部署任务运行。
+# 设置 cancel-in-progress: false 是为了确保正在进行的生产部署能够完整跑完，不被新任务打断。
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
+
+jobs:
+  # ==========================
+  # 构建任务 (Build Job)
+  # ==========================
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. 拉取仓库代码
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 2. 安装 mdBook (使用预编译二进制，速度极快，秒级完成)
+      # 这个 Action 会自动去 GitHub Release 下载对应平台的最新版 mdbook 可执行文件
+      - name: Setup mdBook
+        uses: peaceiris/actions-mdbook@v2
+        with:
+          mdbook-version: 'latest' # 如果你需要固定版本，可以改成比如 '0.4.40'
+
+      # 3. [可选] 安装第三方插件/预处理器
+      # 如果你使用了 mdbook-langtabs (多语言标签页) 或其他插件，取消下面代码的注释
+      # ---------------------------------------------------------
+      # - name: Install Rust (cargo-binstall 需要 Rust 环境)
+      #   run: |
+      #     curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf -y | sh
+      #     rustup update
+      #
+      # - name: Install mdbook plugins via cargo-binstall
+      #   run: |
+      #     # 安装 cargo-binstall 工具 (用于极速下载预编译的 Rust 工具)
+      #     curl -L --proto '=https' --tlsv1.2 -sSf https://raw.githubusercontent.com/cargo-bins/cargo-binstall/main/install-from-binstall-release.sh | bash
+      #     # 使用 binstall 安装插件 (比 cargo install 快得多)
+      #     cargo binstall -y mdbook-langtabs
+      # ---------------------------------------------------------
+
+      # 4. 配置 GitHub Pages 环境
+      - name: Setup Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      # 5. 编译 mdBook 项目
+      # 默认会将 src 目录下的 markdown 编译到 book 目录中
+      - name: Build with mdBook
+        run: mdbook build
+
+      # 6. 将编译好的产物打包上传
+      # 默认上传 ./book 目录，作为后续部署的制品
+      - name: Upload artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./book
+
+  # ==========================
+  # 部署任务 (Deploy Job)
+  # ==========================
+  deploy:
+    # 依赖上面的 build 任务，只有 build 成功了才会执行部署
+    needs: build
+    # 指定部署环境为 github-pages
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      # 7. 将刚刚上传的制品正式发布到 GitHub Pages
+      - name: Deploy to GitHub Pages
+        id: deployment
+        # 使用官方最新的 v5 版本部署动作
+        uses: actions/deploy-pages@v5
